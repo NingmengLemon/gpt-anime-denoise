@@ -8,6 +8,8 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from contextlib import ExitStack
+from importlib import resources
 
 from . import config
 
@@ -66,7 +68,9 @@ def main() -> None:
         "server.maxUploadSize": 1024,
         "server.port": config.PORT,
     }
-    st.App(str(config.APP_SCRIPT)).run(config=options)
+    with ExitStack() as stack:
+        script_path = stack.enter_context(resources.as_file(config.APP_RESOURCE))
+        st.App(str(script_path)).run(config=options)
 
 
 if __name__ == "__main__":

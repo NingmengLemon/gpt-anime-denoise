@@ -6,9 +6,11 @@ Run with ``uv run gpt-anime-denoise-app`` or ``uv run streamlit run <this file>`
 from __future__ import annotations
 
 import hashlib
+import io
 from dataclasses import dataclass
 
 import streamlit as st
+from PIL import Image
 
 from gpt_anime_denoise.web import config, service
 
@@ -49,10 +51,18 @@ def _remember(results: dict[object, StoredResult], key: object, value: StoredRes
         results.pop(next(iter(results)))
 
 
+def _page_icon() -> Image.Image | str:
+    try:
+        with Image.open(io.BytesIO(config.icon_bytes())) as image:
+            return image.copy()
+    except Exception:
+        return "🎨"
+
+
 def main() -> None:
     st.set_page_config(
         page_title=config.APP_TITLE,
-        page_icon=str(config.ICON),
+        page_icon=_page_icon(),
         layout="wide",
     )
     st.title(config.APP_TITLE)

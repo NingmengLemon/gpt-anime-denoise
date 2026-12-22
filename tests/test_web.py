@@ -2,6 +2,7 @@ import io
 import threading
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 
 from gpt_anime_denoise.web import config, launcher, service
 
-APP = Path(__file__).resolve().parents[1] / "src" / "gpt_anime_denoise" / "web" / "app.py"
+APP = resources.files("gpt_anime_denoise.web").joinpath("app.py")
 
 
 def _png(
@@ -53,6 +54,10 @@ def test_normalize_returns_png_and_reports_alpha() -> None:
     assert data.startswith(b"\x89PNG")
     assert size == (16, 16)
     assert has_alpha is True
+
+
+def test_packaged_icon_is_read_through_importlib_resources() -> None:
+    assert config.icon_bytes().startswith(b"\x00\x00\x01\x00")
 
 
 def test_blend_original_uses_per_pixel_weights() -> None:

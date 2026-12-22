@@ -44,7 +44,9 @@ src/gpt_anime_denoise/
     service.py          模型缓存、去噪流程、局部保护与结果保存
     app.py              Streamlit 页面
     launcher.py         控制台入口，使用 st.App(...).run()
-    icon.ico            页面图标
+    assets/
+      __init__.py       包内静态资源子包
+      icon.ico          页面图标
 scripts/
   setup_env.py          PEP 723 单文件环境准备脚本（调用 uv）
 tests/                  pytest 用例
@@ -52,7 +54,7 @@ tests/                  pytest 用例
 
 ## 网页工具
 
-网页层由 Streamlit 驱动：`gpt-anime-denoise-app` 控制台入口调用 `streamlit` 的 `st.App(...).run()`，固定监听 `127.0.0.1:7865`，可用 `--no-browser` 关闭自动打开浏览器。页面脚本 `web/app.py` 通过绝对包导入使用 `web/service.py`。
+网页层由 Streamlit 驱动：`gpt-anime-denoise-app` 控制台入口调用 `streamlit` 的 `st.App(...).run()`，固定监听 `127.0.0.1:7865`，可用 `--no-browser` 关闭自动打开浏览器。页面脚本 `web/app.py` 通过绝对包导入使用 `web/service.py`。`web/config.py`、Streamlit 入口和测试通过 `importlib.resources` 定位 `web/app.py` 与 `web/assets/icon.ico`，不依赖源码目录的 `__file__` 路径。
 
 `web/service.py` 维护模块级的模型缓存和最近 8 张图的超分结果缓存（带线程锁），供 Streamlit 重跑之间复用；`ProcessResult` 只包含结果 PNG 和元数据。局部保护在服务层完成：分割模型输出人物权重，按「恢复原图比例」把原图混回去噪结果，支持只去背景和只去人物两种方向。
 
@@ -62,7 +64,7 @@ tests/                  pytest 用例
 
 ## 发布包
 
-`uv_build` 会将 `src/gpt_anime_denoise/` 下的所有文件（包括 `web/icon.ico`）打进 wheel；`scripts/setup_env.py` 是项目根下的脚本，不进入 wheel。
+`uv_build` 会将 `src/gpt_anime_denoise/` 下的所有文件（包括 `web/assets/icon.ico`）打进 wheel；`scripts/setup_env.py` 是项目根下的脚本，不进入 wheel。
 
 ```bash
 uv build

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from ..constants import PROJECT_ROOT
@@ -10,9 +12,15 @@ from ..constants import PROJECT_ROOT
 APP_TITLE = "Anime Denoise"
 PORT = 7865
 
-WEB_DIR = Path(__file__).resolve().parent
-APP_SCRIPT = WEB_DIR / "app.py"
-ICON = WEB_DIR / "icon.ico"
+WEB_PACKAGE = "gpt_anime_denoise.web"
+APP_RESOURCE: Traversable = resources.files(WEB_PACKAGE).joinpath("app.py")
+_ICON_RESOURCE: Traversable = resources.files(f"{WEB_PACKAGE}.assets").joinpath("icon.ico")
+
+
+def icon_bytes() -> bytes:
+    """The application icon, read through importlib.resources so wheels zip-safe too."""
+    return _ICON_RESOURCE.read_bytes()
+
 
 OUTPUT = Path(os.environ.get("ANIME_DENOISE_OUTPUT") or str(PROJECT_ROOT / "outputs"))
 

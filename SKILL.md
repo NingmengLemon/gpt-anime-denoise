@@ -10,12 +10,12 @@ GPT 生图在二次元 / 番剧画风里会留下细密的鱼鳞状纹理。人�
 ## 用法
 
 ```bash
-python <skill目录>/denoise.py <图片或文件夹> [...]           # 默认方案：ESRGAN 缩 60% + L0 0.001
-python <skill目录>/denoise.py <图片> --all                    # 7 种候选 + 4×2 原尺寸对比图
-python <skill目录>/denoise.py <图片> --method apisr          # 指定单一方法
+uv run --project <skill目录> gpt-anime-denoise <图片或文件夹> [...]   # 默认方案：ESRGAN 缩 60% + L0 0.001
+uv run --project <skill目录> gpt-anime-denoise <图片> --all            # 7 种候选 + 4×2 原尺寸对比图
+uv run --project <skill目录> gpt-anime-denoise <图片> --method apisr  # 指定单一方法
 ```
 
-- 依赖：`torch`、`spandrel`、`numpy`、`pillow`、`psutil`（`requirements.txt`）。模型第一次运行时自动下载到 `<skill目录>/models/`（旧版下到 `~/.cache/gpt-anime-denoise` 的照样使用），有 SHA-256 校验，HuggingFace 连不上时自动换镜像；下载失败时报错里有地址，可手动放进去（见 README「模型文件和手动下载」）；已有模型目录用 `--models` 指定。
+- 依赖由 uv 按 `<skill目录>/pyproject.toml` 和 `uv.lock` 管理（Python 3.12、`torch`、`spandrel`、`numpy`、`pillow`、`psutil` 等），第一次运行会把环境同步到 `<skill目录>/.venv`。模型第一次运行时自动下载到 `<skill目录>/models/`（旧版下到 `~/.cache/gpt-anime-denoise` 的照样使用），有 SHA-256 校验，HuggingFace 连不上时自动换镜像；下载失败时报错里有地址，可手动放进去（见 README「模型文件和手动下载」）；已有模型目录用 `--models` 指定。
 - 设备自动选：NVIDIA 用 `cuda`，Apple Silicon（M 系列 Mac）用 `mps`，其余用 `cpu`；要指定就加 `--device cuda|mps|cpu`。
 - 输出在 `<图片目录>/<文件名>_denoise/`，尺寸和输入一致，文件名 `<文件名>_<方法>.png`。
 - L0 强度用 `--l0` 调（默认 0.001，只是推荐值）：纹理残留就调大到 0.0015–0.002，淡阴影/腮红被抹平就调小到 0.0005–0.0007。
@@ -32,10 +32,10 @@ python <skill目录>/denoise.py <图片> --method apisr          # 指定单一�
 启动：
 
 ```bash
-python <skill目录>/denoise_app.py      # 自动在浏览器打开 http://127.0.0.1:7865/
+uv run --project <skill目录> gpt-anime-denoise-app      # 自动在浏览器打开 http://127.0.0.1:7865/
 ```
 
-Windows 上也可以双击 `<skill目录>/去噪工具.bat`（还没装依赖时会先运行一键安装）。图片只在本机处理，结果自动存到 `<skill目录>/outputs/`（环境变量 `ANIME_DENOISE_OUTPUT` 可改位置）。用法和快捷键见网页右上角「说明」或 README「图形界面」一节。这些调节要靠人看图判断，agent 负责帮用户启动、说明怎么用。
+Windows 上也可以双击 `<skill目录>/去噪工具.bat`（首次运行会用 uv 同步依赖）。图片只在本机处理，结果自动存到 `<skill目录>/outputs/`（环境变量 `ANIME_DENOISE_OUTPUT` 可改位置）。用法和快捷键见网页右上角「说明」或 README「图形界面」一节。这些调节要靠人看图判断，agent 负责帮用户启动、说明怎么用。
 
 ## 交付规则
 

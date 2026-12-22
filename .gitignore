@@ -1,7 +1,14 @@
 __pycache__/
 *_denoise/
+!src/gpt_anime_denoise/
 *.pth
+*.safetensors
 outputs/
 .venv/
 .denoise-tools/
 models/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/

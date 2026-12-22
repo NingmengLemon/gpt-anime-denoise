@@ -32,13 +32,14 @@ QQ 群：**1130507071**，欢迎来做技术交流。群里聊 AI 视频、AI �
   - [自动选中人物](#自动选中人物)
   - [上色修补：画笔和吸管](#上色修补画笔和吸管)
   - [外观与快捷键](#外观与快捷键)
-- [一键安装依赖](#一键安装依赖)
+- [安装与运行](#安装与运行)
   - [模型文件和手动下载](#模型文件和手动下载)
 - [命令行用法](#命令行用法)
 - [原理](#原理)
   - [试过但效果不好的方法](#试过但效果不好的方法)
   - [写实风格的图](#写实风格的图)
 - [作为 Claude Code / Codex skill 使用](#作为-claude-code--codex-skill-使用)
+- [开发](#开发)
 - [致谢](#致谢)
 - [许可](#许可)
 
@@ -78,13 +79,13 @@ QQ 群：**1130507071**，欢迎来做技术交流。群里聊 AI 视频、AI �
 
 ## 图形界面
 
-不想敲命令的话，用本机网页工具（依赖和命令行版一样，见下面「命令行用法」的安装那一行）：
+不想敲命令的话，用本机网页工具：
 
 ```bash
-python denoise_app.py      # 自动在浏览器打开 http://127.0.0.1:7865/
+uv run gpt-anime-denoise-app      # 自动在浏览器打开 http://127.0.0.1:7865/
 ```
 
-Windows 上也可以双击 `去噪工具.bat`：它依次找环境变量 `DENOISE_PYTHON`、本文件夹的 `.venv`、`py` 启动器和 PATH 里的 Python，用第一个装好了依赖的。电脑有 NVIDIA 显卡或支持的 AMD 显卡时，用不上显卡的 Python（CPU 版 torch、驱动太旧等）会被跳过，免得全局 Python 里的 CPU 版 torch 让你一直跑在 CPU 上；跳过哪个、为什么，窗口里都会写出来。一键安装确认过这张显卡只能用 CPU 时会记下来，之后双击直接用 CPU 版启动，不再反复安装（换了显卡或驱动会重新检查）；`DENOISE_PYTHON` 指定的不受这条限制，确实想用 CPU 版就设它。都没有就在窗口里运行一键安装（见下面「一键安装依赖」），装完自动打开。网页启动失败时会弹窗显示错误和日志位置，不会一闪就没了。图片只在本机处理，不会上传；结果自动存到 `outputs/`（可用环境变量 `ANIME_DENOISE_OUTPUT` 改位置）。
+Windows 上也可以双击 `去噪工具.bat`：它用 `uv sync --frozen` 按锁文件准备好 `.venv`，再用 `pythonw` 启动网页工具；没装 uv 时会提示安装地址。网页启动失败时会弹窗显示错误和日志位置，不会一闪就没了。图片只在本机处理，不会上传；结果自动存到 `outputs/`（可用环境变量 `ANIME_DENOISE_OUTPUT` 改位置）。
 
 ![GUI 总览](examples/gui_compare.webp)
 
@@ -159,29 +160,31 @@ Windows 上也可以双击 `去噪工具.bat`：它依次找环境变量 `DENOIS
   - 查看：`1` `2` `3` 对比 / 原图 / 结果（上色时数字键改为调不透明度），`X` 全屏原图 / 结果互切，按住 `Z` 看原图，按住 `M` 看全部保护区，滚轮或 `Ctrl` + `+` `-` 缩放，`F` 或 `Ctrl+0` 适合画面，`0` 或 `Ctrl+1` 原始大小，按住空格或中键拖动画面，`←` `→` 切换图片。
   - 其他：`I` 或 `Ctrl+Shift+I` 反选保护区，`Ctrl+Z` 撤销（`Ctrl+Shift+Z` / `Ctrl+Y` 重做），`Ctrl+S` 下载，`Ctrl+Enter` 重新去噪，`Ctrl+O` 打开图片，`?` 打开说明。
 
-## 一键安装依赖
+## 安装与运行
 
 ```bash
-python setup_env.py                      # 识别显卡，显示方案和下载量，确认后装到本文件夹的 .venv
-python setup_env.py --kind cpu           # 也可以手动指定：auto / cuda / rocm / mps / cpu
+uv sync                                  # 按 uv.lock 安装 Python 3.12 环境和依赖（含开发工具）
+uv run gpt-anime-denoise image.png       # 命令行
+uv run gpt-anime-denoise-app             # 网页工具
 ```
 
-只用 Python 标准库，装之前会先问。全部装在 `.venv`（和 AMD 需要的 `.denoise-tools`）里，不改系统，删掉这两个文件夹就是卸载。
+环境完全由 [uv](https://docs.astral.sh/uv/) 管理：Python 版本在 `.python-version`，依赖和 torch 索引在 `pyproject.toml`，解析结果在 `uv.lock`，虚拟环境在 `.venv`。不需要手动创建 venv 或改系统 Python；删掉 `.venv` 就相当于卸载。
 
-| 显卡 | 装什么 | 需要你准备的 |
+| 平台 | 装什么 | 需要你准备的 |
 |---|---|---|
-| NVIDIA | CUDA 版 PyTorch，自动选驱动能跑的最新 CUDA 版本 | 只要显卡驱动，不用装 CUDA Toolkit（PyTorch 自带 CUDA 运行库） |
-| AMD（Windows） | AMD 官方的 ROCm 7.2.1 for Windows 版 PyTorch，支持 RX 7000 / 9000、Radeon PRO W7000、Ryzen AI Max | 较新的 AMD 驱动（AMD 为 7.2.1 指定 26.2.2）。这套只有 Python 3.12 的包，电脑上没有 3.12 时会用 uv 下一份独立的，不改 PATH 和注册表 |
-| Apple Silicon（M 系列 Mac） | PyPI 上的普通 PyTorch wheel，自带 Metal（MPS） | — 不用装别的 |
-| 其他 | CPU 版 | — |
+| Windows / Linux x86-64 | CUDA 13 版 PyTorch（`pytorch_cu130` 显式索引） | 只要较新的 NVIDIA 驱动，不用装 CUDA Toolkit（PyTorch 自带运行库）；驱动或显卡不被这个构建支持时会退回 CPU |
+| Apple Silicon（M 系列 Mac） | PyPI 上的普通 PyTorch wheel，自带 Metal（MPS） | 不用装别的 |
+| 其他平台 / 只想用 CPU | PyPI 上的普通 wheel，或把索引换成 `/whl/cpu` | — |
 
-装完会实际导入 torch 检查能不能用上显卡；驱动太旧时环境照样能用（CPU），并提示去更新驱动。
+CUDA 版 torch / torchvision 的索引写在 `pyproject.toml` 的 `[tool.uv.sources]` 与 `[[tool.uv.index]]`，索引是 `explicit` 的，必须由 `[tool.uv.sources]` 显式引用。换 CUDA 版本只改索引 URL，再运行 `uv lock && uv sync`；想强制用 CPU 版就把 URL 改成 `https://download.pytorch.org/whl/cpu`。AMD 的 ROCm 构建不在默认配置里，需要时按 PyTorch 官方索引自行替换。
+
+检测到 CUDA 时，运行时会先实际跑一个很小的核函数确认 torch 能驱动这块显卡；核函数失败时退回 CPU，并在命令行或网页中说明原因。
 
 设备在运行时自动选，需要指定就加 `--device`：NVIDIA 用 `cuda`，Apple Silicon 用 `mps`，其余用 `cpu`（三平台同一套命令）。Metal 没有 float64，所以 L0 在 MPS 上跑单精度：作者在一张约 79 万像素的图上实测，和 CPU 结果相比只有 3 个像素差 2 级，其余完全一样。
 
 ### 模型文件和手动下载
 
-模型不随仓库分发，第一次用到时自动下载到本文件夹的 `models/`，所以整个文件夹（连同 `.venv` 和 `models/`）可以直接拷到别的电脑上用。v1.4.1 及以前下载到 `~/.cache/gpt-anime-denoise` 的模型会继续使用，不用重新下载。
+模型不随仓库分发，第一次用到时自动下载到项目根目录的 `models/`。整个项目文件夹可以直接拷到别的电脑，到那边运行 `uv sync` 重建 `.venv` 即可。v1.4.1 及以前下载到 `~/.cache/gpt-anime-denoise` 的模型会继续使用，不用重新下载。
 
 下载用的是系统代理（或 `HTTPS_PROXY` 环境变量），每次读取最多等 60 秒；HuggingFace 上的模型连不上时，会自动改从镜像 hf-mirror.com 下载。都失败时，网页和命令行会提示文件名、下载地址和要放进的文件夹。也可以提前手动下载，放进 `models/`（文件名要和下表一致）：
 
@@ -192,17 +195,19 @@ python setup_env.py --kind cpu           # 也可以手动指定：auto / cuda /
 | `2x_APISR_RRDB_GAN_generator.pth` | 18 MB | 命令行 `--all` 对比 | [HuggingFace](https://huggingface.co/camenduru/APISR/resolve/main/2x_APISR_RRDB_GAN_generator.pth) / [镜像](https://hf-mirror.com/camenduru/APISR/resolve/main/2x_APISR_RRDB_GAN_generator.pth) |
 | `up2x-latest-denoise3x.pth` | 5 MB | 命令行 `--all` 对比 | [GitHub](https://github.com/bilibili/ailab/releases/download/Real-CUGAN/updated_weights.zip)，在压缩包里 |
 
-放进去的文件会先校验 SHA-256（值见 `denoise.py` 的 `SHA256`），不对的会提示删掉重下。
+放进去的文件会先校验 SHA-256（值见 `src/gpt_anime_denoise/constants.py` 的 `SHA256`），不对的会提示删掉重下。
 
 ## 命令行用法
 
 ```bash
-pip install -r requirements.txt          # 先按 pytorch.org 装好对应 CUDA 的 torch（或用上面的 setup_env.py）
-python denoise.py image.png              # 默认方案，输出在 image_denoise/
-python denoise.py image.png --all        # 7 种候选 + 一张 4×2 对比图
-python denoise.py ./folder --out ./clean # 批量
-python denoise.py image.png --l0 0.002   # 自行调节 L0 强度
+uv sync
+uv run gpt-anime-denoise image.png              # 默认方案，输出在 image_denoise/
+uv run gpt-anime-denoise image.png --all        # 7 种候选 + 一张 4×2 对比图
+uv run gpt-anime-denoise ./folder --out ./clean # 批量
+uv run gpt-anime-denoise image.png --l0 0.002   # 自行调节 L0 强度
 ```
+
+根目录的 `denoise.py` 和 `denoise_app.py` 仍保留为兼容入口，等价于 `uv run python denoise.py ...` 与 `uv run python denoise_app.py`。
 
 **L0 的值可以按图自行调节。** 0.001 只是我们推荐的值，不是唯一答案：
 - 纹理还残留 → 调大（如 0.0015、0.002）；
@@ -213,7 +218,7 @@ python denoise.py image.png --l0 0.002   # 自行调节 L0 强度
 
 支持 PNG、JPEG、WebP、BMP、GIF（静态）、TIFF、AVIF。透明背景、EXIF 方向和 RGB 图的色彩配置（ICC）会保留，16 位图会正确转成 8 位，CMYK 按内嵌配置转成 RGB；输出都是 PNG。
 
-模型在第一次运行时自动下载到本文件夹的 `models/`（默认方案只要约 18 MB，带 SHA-256 校验），也可以用 `--models` 指定已有目录；下载不下来时见[模型文件和手动下载](#模型文件和手动下载)。有 NVIDIA 显卡时自动用 GPU，Apple Silicon 用 MPS，其余（集显、Intel Mac）用 CPU，结果一样，只是慢。
+模型在第一次运行时自动下载到项目根目录的 `models/`（默认方案只要约 18 MB，带 SHA-256 校验），也可以用 `--models` 指定已有目录；下载不下来时见[模型文件和手动下载](#模型文件和手动下载)。有 NVIDIA 显卡时自动用 GPU，Apple Silicon 用 MPS，其余（集显、Intel Mac）用 CPU，结果一样，只是慢。
 
 实测速度（1024×1536，约 157 万像素，和 Codex 默认出的 16:9 图 1672×941 差不多大；默认方案）：
 
@@ -284,10 +289,22 @@ GPT 出的写实图也有这种细碎纹理，画面细节越多、灯光越复�
 
 把整个目录放进 `.claude/skills/gpt-anime-denoise/`（或 Codex 的 skills 目录），`SKILL.md` 会告诉 agent 在 GPT 出完二次元图后跑这一步。
 
+## 开发
+
+```bash
+uv sync --all-groups
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check
+uv run pytest
+```
+
+包代码在 `src/gpt_anime_denoise/`，网页静态资源在 `src/gpt_anime_denoise/web/static/`；目录结构和依赖约定见 [docs/development.md](docs/development.md)。
+
 ## 致谢
 
 - [@AkihiM](https://github.com/AkihiM) 在 [PR #1](https://github.com/CXP-2024/gpt-anime-denoise/pull/1) 里做了第一版网页界面。现在网页工具里的强度预设、浮动笔刷工具条、多图队列、处理进度、深色外观、自动保存、保留透明通道和显存不足时分块超分等设计，都借鉴了这个 PR 的思路，感谢。PR 已合并；原版界面保留在 git 历史里，见 [v1.3.0 的 `contrib/akihim-web-gui/`](https://github.com/CXP-2024/gpt-anime-denoise/tree/v1.3.0/contrib/akihim-web-gui)，需要时可以从那里取出来运行。
-- [@juanhanyu](https://github.com/juanhanyu) 在 [PR #2](https://github.com/CXP-2024/gpt-anime-denoise/pull/2) 里加了一键安装依赖（`setup_env.py`，NVIDIA CUDA / AMD ROCm / CPU）和能自动找 Python 的 `去噪工具.bat`，在 [PR #3](https://github.com/CXP-2024/gpt-anime-denoise/pull/3) 里解决了 AMD 显卡上每种新尺寸都要卡约 90 秒的问题，感谢。
+- [@juanhanyu](https://github.com/juanhanyu) 在 [PR #2](https://github.com/CXP-2024/gpt-anime-denoise/pull/2) 里加了早期的一键安装依赖（`setup_env.py`，NVIDIA CUDA / AMD ROCm / CPU）和 Windows 启动器 `去噪工具.bat`，在 [PR #3](https://github.com/CXP-2024/gpt-anime-denoise/pull/3) 里解决了 AMD 显卡上每种新尺寸都要卡约 90 秒的问题，感谢。
 - [@a705876883-arch](https://github.com/a705876883-arch) 在 [PR #4](https://github.com/CXP-2024/gpt-anime-denoise/pull/4) 里给网页工具加了磁性套索和反选，可以只给背景或只给人物去噪，感谢。
 - [@SugarCatCat](https://github.com/SugarCatCat) 在 [PR #5](https://github.com/CXP-2024/gpt-anime-denoise/pull/5) 里加了 Apple Silicon（M 系列 Mac）的 Metal 加速和对应的一键安装，感谢。
 - [@Moemu](https://github.com/Moemu) 在 [PR #6](https://github.com/CXP-2024/gpt-anime-denoise/pull/6) 里让一键安装认得新版 NVIDIA 驱动的 `nvidia-smi`（“CUDA UMD Version”），感谢。
@@ -298,7 +315,7 @@ GPT 出的写实图也有这种细碎纹理，画面细节越多、灯光越复�
 ## 许可
 
 - 代码：MIT（见 `LICENSE`）。
-- 模型不随仓库分发，脚本从原作者发布地址下载，使用时遵守各自的许可：[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)（BSD-3-Clause）、[APISR](https://github.com/Kiteretsu77/APISR)（GPL-3.0）、[Real-CUGAN](https://github.com/bilibili/ailab)；「自动选中人物」用的 [SkyTNT/anime-segmentation](https://github.com/SkyTNT/anime-segmentation)（Apache-2.0，模型从 [skytnt/anime-seg](https://huggingface.co/skytnt/anime-seg) 下载，`animeseg.py` 里的网络结构代码也来自这个仓库）。
+- 模型不随仓库分发，脚本从原作者发布地址下载，使用时遵守各自的许可：[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)（BSD-3-Clause）、[APISR](https://github.com/Kiteretsu77/APISR)（GPL-3.0）、[Real-CUGAN](https://github.com/bilibili/ailab)；「自动选中人物」用的 [SkyTNT/anime-segmentation](https://github.com/SkyTNT/anime-segmentation)（Apache-2.0，模型从 [skytnt/anime-seg](https://huggingface.co/skytnt/anime-seg) 下载，`src/gpt_anime_denoise/segmentation/` 里的网络结构代码也来自这个仓库）。
 - 示例图由 GPT 生成，只作效果演示：
   - 鲸娘 DeepSeek 角色设计来自 [ZipZipPipe《AI娘化》](https://www.pixiv.net/artworks/148186519)（作者声明 CC BY-NC-SA 4.0）。
   - 芙宁娜是《原神》角色（© HoYoverse），属于同人图。

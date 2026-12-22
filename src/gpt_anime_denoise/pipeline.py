@@ -7,8 +7,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .cancellation import StopCheck
-from .constants import DOWN, L0, LABELS, SHEET_ORDER
+from .constants import L0, LABELS, SHEET_ORDER
 from .image import to_arr, to_img
 from .smoothing import l0_smooth
 from .upscale import sr_at, upscale
@@ -20,30 +19,24 @@ def run(
     models: dict[str, Any],
     device: str,
     lam: float = L0,
-    down: float = DOWN,
-    stop: StopCheck = None,
 ) -> dict[str, Image.Image]:
     width, height = src.size
     out: dict[str, Image.Image] = {}
     cache: dict[str, Image.Image] = {}
     for method in methods:
         if method.startswith("l0_"):
-            out[method] = to_img(
-                l0_smooth(to_arr(src), float(method[3:]), device=device, stop=stop)
-            )
+            out[method] = to_img(l0_smooth(to_arr(src), float(method[3:]), device=device))
         elif method == "apisr":
-            out[method] = upscale(models["apisr"], src, device, stop=stop).resize(
+            out[method] = upscale(models["apisr"], src, device).resize(
                 (width, height), Image.Resampling.LANCZOS
             )
         else:
             key = method.split("60")[0]
             if key not in cache:
-                cache[key] = sr_at(models[key], src, device, stop=stop, down=down)
+                cache[key] = sr_at(models[key], src, device)
             use_l0 = method.endswith("_l0") and lam > 0  # --l0 0 skips L0, as the web app does
             out[method] = (
-                to_img(l0_smooth(to_arr(cache[key]), lam, device=device, stop=stop))
-                if use_l0
-                else cache[key]
+                to_img(l0_smooth(to_arr(cache[key]), lam, device=device)) if use_l0 else cache[key]
             )
     return out
 

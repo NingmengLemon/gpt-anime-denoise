@@ -50,6 +50,8 @@ def _static_file(relative: str) -> Path | None:
     candidate = (config.STATIC_DIR / relative).resolve()
     if not candidate.is_relative_to(config.STATIC_DIR) or not candidate.is_file():
         return None
+    if candidate.suffix.lower() == ".html":  # only the token-injected page at "/" serves HTML
+        return None
     return candidate
 
 

@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 from PIL import Image
 
@@ -19,8 +20,12 @@ class ToyRRDB(torch.nn.Module):
         )
 
 
-def test_banded_path_matches_output_size(monkeypatch) -> None:
+def test_banded_path_matches_the_whole_image_result(monkeypatch) -> None:
+    model = ToyRRDB().eval()
+    source = Image.new("RGB", (16, 24), (10, 20, 30))
+    monkeypatch.setattr(upscale_module, "free_bytes", lambda device: 1e18)
+    whole = upscale(model, source, "cpu")
     monkeypatch.setattr(upscale_module, "free_bytes", lambda device: 0.0)
-    source = Image.new("RGB", (16, 16), (10, 20, 30))
-    result = upscale(ToyRRDB().eval(), source, "cpu")
-    assert result.size == (64, 64)
+    banded = upscale(model, source, "cpu")
+    assert banded.size == (64, 96)
+    np.testing.assert_array_equal(np.asarray(banded), np.asarray(whole))

@@ -21,7 +21,8 @@ uv run ty check
 
 - `[project].dependencies` 显式列出 `torch` 与 `torchvision`，这样 `[tool.uv.sources]` 才能对它们生效。
 - `pytorch_cu130` 索引是 `explicit = true` 的，只在 `[tool.uv.sources]` 按平台引用：
-  Windows 与 Linux x86-64 使用 CUDA 13 构建；macOS 及其他平台继续使用 PyPI 上的 wheel（macOS 自带 MPS）。
+  Windows 与 Linux x86-64 使用 CUDA 13 构建；Apple Silicon macOS 继续使用 PyPI 上的 wheel（自带 MPS）。
+  Intel Mac 与 Windows ARM64 没有对应的新版 PyTorch wheel，不在支持范围内。
 - 更换 CUDA 版本只需修改索引 URL 并运行 `uv lock && uv sync`；切到 CPU 构建时把 URL 改成
   `https://download.pytorch.org/whl/cpu`。AMD ROCm 构建未纳入默认配置。
 - 运行时由 `gpt_anime_denoise.device.default_device()` 选择 `cuda` / `mps` / `cpu`，并实际执行一个小核函数验证显卡可用性；

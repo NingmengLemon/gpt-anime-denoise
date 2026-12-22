@@ -174,7 +174,9 @@ uv run gpt-anime-denoise-app             # 网页工具
 |---|---|---|
 | Windows / Linux x86-64 | CUDA 13 版 PyTorch（`pytorch_cu130` 显式索引） | 只要较新的 NVIDIA 驱动，不用装 CUDA Toolkit（PyTorch 自带运行库）；驱动或显卡不被这个构建支持时会退回 CPU |
 | Apple Silicon（M 系列 Mac） | PyPI 上的普通 PyTorch wheel，自带 Metal（MPS） | 不用装别的 |
-| 其他平台 / 只想用 CPU | PyPI 上的普通 wheel，或把索引换成 `/whl/cpu` | — |
+| 只用 CPU（Windows / Linux x86-64） | 把索引换成 `/whl/cpu` 后重新 lock | 不需要显卡 |
+
+支持范围是 Windows x86-64、Linux x86-64 和 Apple Silicon macOS。Intel Mac 与 Windows ARM64 不在支持范围内：新版 PyTorch 没有对应的 wheel，`uv sync` 无法为它们解析依赖。
 
 CUDA 版 torch / torchvision 的索引写在 `pyproject.toml` 的 `[tool.uv.sources]` 与 `[[tool.uv.index]]`，索引是 `explicit` 的，必须由 `[tool.uv.sources]` 显式引用。换 CUDA 版本只改索引 URL，再运行 `uv lock && uv sync`；想强制用 CPU 版就把 URL 改成 `https://download.pytorch.org/whl/cpu`。AMD 的 ROCm 构建不在默认配置里，需要时按 PyTorch 官方索引自行替换。
 
@@ -218,7 +220,7 @@ uv run gpt-anime-denoise image.png --l0 0.002   # 自行调节 L0 强度
 
 支持 PNG、JPEG、WebP、BMP、GIF（静态）、TIFF、AVIF。透明背景、EXIF 方向和 RGB 图的色彩配置（ICC）会保留，16 位图会正确转成 8 位，CMYK 按内嵌配置转成 RGB；输出都是 PNG。
 
-模型在第一次运行时自动下载到项目根目录的 `models/`（默认方案只要约 18 MB，带 SHA-256 校验），也可以用 `--models` 指定已有目录；下载不下来时见[模型文件和手动下载](#模型文件和手动下载)。有 NVIDIA 显卡时自动用 GPU，Apple Silicon 用 MPS，其余（集显、Intel Mac）用 CPU，结果一样，只是慢。
+模型在第一次运行时自动下载到项目根目录的 `models/`（默认方案只要约 18 MB，带 SHA-256 校验），也可以用 `--models` 指定已有目录；下载不下来时见[模型文件和手动下载](#模型文件和手动下载)。有 NVIDIA 显卡时自动用 GPU，Apple Silicon 用 MPS，其余（集显或没有可用 NVIDIA 驱动的机器）用 CPU，结果一样，只是慢。
 
 实测速度（1024×1536，约 157 万像素，和 Codex 默认出的 16:9 图 1672×941 差不多大；默认方案）：
 

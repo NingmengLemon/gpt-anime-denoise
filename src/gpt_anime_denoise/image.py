@@ -52,9 +52,7 @@ def open_image(
     alpha = None
     if im.mode in ("RGBA", "LA", "PA", "La", "RGBa") or "transparency" in im.info:
         alpha = im.convert("RGBA").getchannel("A")
-        if alpha.getextrema() != (255, 255):  # only keep alpha that is actually used
-            pass
-        else:
+        if alpha.getextrema() == (255, 255):  # only keep alpha that is actually used
             alpha = None
     if im.mode == "CMYK" and icc:
         try:

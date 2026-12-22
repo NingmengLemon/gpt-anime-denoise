@@ -22,6 +22,8 @@ def test_static_assets_referenced_by_the_page_exist() -> None:
     assert references
     for reference in references:
         assert (config.STATIC_DIR / reference.removeprefix("/static/")).is_file(), reference
+    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html)
+    assert not re.search(r"\son\w+\s*=", html)
 
 
 def test_version_is_a_short_fingerprint() -> None:
@@ -83,6 +85,7 @@ def test_page_and_static_assets_are_served(server: tuple[Server, str]) -> None:
         assert config.TOKEN in page
         assert "__TOKEN__" not in page
         assert "Content-Security-Policy" in response.headers
+        assert "script-src 'self'" in response.headers["Content-Security-Policy"]
     with OPENER.open(f"{base_url}/static/js/core.js") as response:
         assert response.status == 200
         assert b"ad-token" in response.read()
@@ -103,6 +106,9 @@ def test_static_path_traversal_is_rejected(server: tuple[Server, str]) -> None:
     _, base_url = server
     with pytest.raises(urllib.error.HTTPError) as raised:
         OPENER.open(f"{base_url}/static/../config.py")
+    assert raised.value.code == 404
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        OPENER.open(f"{base_url}/static/index.html")
     assert raised.value.code == 404
 
 
@@ -129,3 +135,17 @@ def test_save_writes_the_png_to_the_output_folder(
         payload = json.load(response)
     assert payload["file"] == "test.png"
     assert (tmp_path / "test.png").read_bytes().startswith(b"\x89PNG")
+
+
+def test_convert_returns_a_normalized_png(server: tuple[Server, str]) -> None:
+    _, base_url = server
+    request = urllib.request.Request(
+        f"{base_url}/api/convert",
+        data=_png((16, 16), "RGBA", (10, 20, 30, 128)),
+        headers={"X-Token": config.TOKEN},
+        method="POST",
+    )
+    with OPENER.open(request) as response:
+        assert response.read().startswith(b"\x89PNG")
+        assert response.headers["X-Size"] == "16x16"
+        assert response.headers["X-Alpha"] == "1"

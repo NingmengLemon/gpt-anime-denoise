@@ -5,7 +5,6 @@ __pycache__/
 *.safetensors
 outputs/
 .venv/
-.denoise-tools/
 models/
 .pytest_cache/
 .ruff_cache/

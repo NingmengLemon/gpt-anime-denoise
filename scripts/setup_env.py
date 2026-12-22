@@ -123,7 +123,7 @@ def verify(uv: str) -> int:
     )
     line = next((item for item in stdout.splitlines() if item.startswith("CHECK")), None)
     if code != 0 or line is None:
-        print("依赖装好了，但导入或检查失败：", file=sys.stderr)
+        print("环境检查失败（uv 或依赖导入失败）：", file=sys.stderr)
         if stderr.strip():
             print(stderr.rstrip()[-3000:], file=sys.stderr)
         return 1
@@ -144,7 +144,7 @@ def verify(uv: str) -> int:
     if result.get("gpu") and result.get("kernel") is False:
         print(
             f"警告：这张显卡（计算能力 {result.get('cap')}）跑不了当前 PyTorch 构建，"
-            "运行时会退回 CPU。可以按 README 的 CUDA 说明换一个索引。"
+            "运行时会退回 CPU。可以按 docs/user/install.md 的 CUDA 说明换一个索引。"
         )
     elif not result.get("gpu") and not result.get("mps"):
         print("提示：没有检测到可用的 CUDA / MPS，先用 CPU 运行；NVIDIA 用户请检查驱动。")
@@ -176,7 +176,7 @@ def main() -> None:
     sync = [uv, "sync", "--project", str(ROOT), "--locked"]
     if not args.dev:
         sync.append("--no-dev")
-    print("将运行：" + " ".join(sync))
+    print("将运行：" + " ".join(sync), flush=True)
     if not args.yes:
         try:
             if input("按回车开始安装，输入 n 取消：").strip().lower() in ("n", "no"):
@@ -185,7 +185,10 @@ def main() -> None:
             raise SystemExit("没有收到确认。加 --yes 可以跳过询问。") from None
 
     print()
-    result = subprocess.run(sync, check=False)
+    try:
+        result = subprocess.run(sync, check=False, timeout=3600)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("uv sync 超时（超过 1 小时），请检查网络或镜像后重试。") from None
     if result.returncode != 0:
         raise SystemExit("uv sync 失败，见上面的信息。")
     if not args.no_check:

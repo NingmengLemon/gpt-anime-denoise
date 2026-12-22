@@ -66,7 +66,7 @@ def main() -> None:
         if service.GPU_NOTE:
             st.warning(service.GPU_NOTE)
 
-        preset = st.radio("强度预设", list(config.PRESETS), index=1, horizontal=True)
+        preset = st.radio("强度预设", [*config.PRESETS, "自定义"], index=1, horizontal=True)
         if preset == "自定义":
             down = st.slider("预缩比例", 10, 100, 60, step=5, format="%d%%") / 100.0
             lam = float(st.slider("L0 平滑", 0.0, 0.005, 0.001, step=0.0001, format="%.4f"))
@@ -114,7 +114,7 @@ def main() -> None:
                 "- 结果也会自动保存到侧边栏显示的输出目录（可用环境变量 `ANIME_DENOISE_OUTPUT` 改变）。\n"
                 "- 轻微纹理用「轻柔」或调小 L0；残留明显用「强力」或调大 L0。\n"
                 "- 局部保护会调用动漫人物分割模型；写实照片或纯风景通常识别不出人物。\n"
-                "- 当前版本提供自动人物 / 背景保护；手工笔刷、磁性套索和上色修补需要以前的网页版，本版未保留。"
+                "- 当前版本提供自动人物 / 背景保护；不提供手工笔刷、磁性套索和上色修补。"
             )
         return
 
@@ -131,8 +131,18 @@ def main() -> None:
     file = files[selected]
     data = file.getvalue()
 
+    data_hash = hashlib.sha1(data).hexdigest()
+    previews: dict[str, tuple[bytes, tuple[int, int], bool]] = st.session_state.setdefault(
+        "previews", {}
+    )
     try:
-        preview_png, (width, height), has_alpha = service.normalize(data)
+        if data_hash in previews:
+            preview_png, (width, height), has_alpha = previews[data_hash]
+        else:
+            preview_png, (width, height), has_alpha = service.normalize(data)
+            previews[data_hash] = (preview_png, (width, height), has_alpha)
+            while len(previews) > 4:
+                previews.pop(next(iter(previews)))
     except ValueError as error:
         st.error(str(error))
         return
@@ -147,7 +157,7 @@ def main() -> None:
             st.info(text)
 
     state_key = (
-        hashlib.sha1(data).hexdigest(),
+        data_hash,
         round(down, 4),
         round(lam, 6),
         protect_mode,
@@ -175,7 +185,7 @@ def main() -> None:
                 status.update(label="处理失败", state="error")
                 st.error(f"去噪失败：{error}")
             else:
-                name = service.output_name(file.name, down, lam, protect_mode)
+                name = service.output_name(file.name, down, lam, protect_mode, strength)
                 saved = ""
                 try:
                     saved = str(service.save_output(name, processed.png, config.OUTPUT))
@@ -205,7 +215,10 @@ def main() -> None:
 
     if result is not None:
         if result.mask_share is not None and result.mask_share < 0.005:
-            st.warning("没有认出二次元人物：保留区域基本为空，结果与不开启局部保护相同。")
+            if protect_mode == "background":
+                st.warning("没有认出二次元人物：整张图会被当作背景保留，结果基本等于原图。")
+            else:
+                st.warning("没有认出二次元人物：保留区域基本为空，结果与不开启局部保护相同。")
         st.download_button(
             "下载 PNG",
             data=result.png,

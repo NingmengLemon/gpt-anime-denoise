@@ -15,7 +15,7 @@ uv run --project <skill目录> gpt-anime-denoise <图片> --all            # 7 �
 uv run --project <skill目录> gpt-anime-denoise <图片> --method apisr  # 指定单一方法
 ```
 
-- 依赖由 uv 按 `<skill目录>/pyproject.toml` 和 `uv.lock` 管理（Python 3.12、`torch`、`spandrel`、`numpy`、`pillow`、`psutil`、`streamlit` 等），第一次运行会把环境同步到 `<skill目录>/.venv`；也可以先运行 `<skill目录>/scripts/setup_env.py`（需要 uv）。模型第一次运行时自动下载到 `<skill目录>/models/`（旧版下到 `~/.cache/gpt-anime-denoise` 的照样使用），有 SHA-256 校验，HuggingFace 连不上时自动换镜像；下载失败时报错里有地址，可手动放进去（见 `docs/user/install.md` 的「模型文件和手动下载」）；已有模型目录用 `--models` 指定。
+- 依赖由 uv 按 `<skill目录>/pyproject.toml` 和 `uv.lock` 管理（Python 3.12、`torch`、`spandrel`、`numpy`、`pillow`、`psutil`、`streamlit` 等），第一次运行会把环境同步到 `<skill目录>/.venv`；也可以先运行 `uv run <skill目录>/scripts/setup_env.py --yes`（需要 uv）。模型第一次运行时自动下载到 `<skill目录>/models/`（旧版下到 `~/.cache/gpt-anime-denoise` 的照样使用），有 SHA-256 校验，HuggingFace 连不上时自动换镜像；下载失败时报错里有地址，可手动放进去（见 `docs/user/install.md` 的「模型文件和手动下载」）；已有模型目录用 `--models` 指定。
 - 设备自动选：NVIDIA 用 `cuda`，Apple Silicon（M 系列 Mac）用 `mps`，其余用 `cpu`；要指定就加 `--device cuda|mps|cpu`。
 - 输出在 `<图片目录>/<文件名>_denoise/`，尺寸和输入一致，文件名 `<文件名>_<方法>.png`。
 - L0 强度用 `--l0` 调（默认 0.001，只是推荐值）：纹理残留就调大到 0.0015–0.002，淡阴影/腮红被抹平就调小到 0.0005–0.0007。

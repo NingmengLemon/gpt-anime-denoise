@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import tempfile
 import threading
 import time
 from collections import OrderedDict
@@ -95,6 +96,8 @@ def decode(data: bytes) -> tuple[Image.Image, Image.Image | None, bytes | None]:
         raise ValueError("读不出这张图，支持 PNG、JPEG、WebP、BMP、GIF、TIFF、AVIF") from None
     except Image.DecompressionBombError:
         raise ValueError("图片太大，超过 1 亿像素，请先缩小") from None
+    except OSError:
+        raise ValueError("图片文件不完整或已损坏，无法读取，请换一张图重试") from None
 
 
 def normalize(data: bytes) -> tuple[bytes, tuple[int, int], bool]:
@@ -210,12 +213,18 @@ def _format_l0(value: float) -> str:
     return f"{value:.4f}".rstrip("0").rstrip(".") or "0"
 
 
-def output_name(source_name: str, down: float, lam: float, protect_mode: str) -> str:
+def output_name(
+    source_name: str,
+    down: float,
+    lam: float,
+    protect_mode: str,
+    protect_strength: float = 0.9,
+) -> str:
     tag = ""
     if abs(down - DOWN) > 1e-9 or abs(lam - L0) > 1e-9:
         tag += f"_s{round(down * 100)}_l0-{_format_l0(lam)}"
     if protect_mode != "none":
-        tag += "_protected"
+        tag += f"_protect-{protect_mode}-{round(protect_strength * 100)}"
     return safe_name(Path(source_name).stem + "_denoise" + tag + ".png")
 
 
@@ -223,7 +232,14 @@ def save_output(name: str, data: bytes, folder: Path | None = None) -> Path:
     target_dir = Path(folder) if folder is not None else config.OUTPUT
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / safe_name(name)
-    tmp = target_dir / (target.name + ".tmp")
-    tmp.write_bytes(data)
-    tmp.replace(target)
+    with tempfile.NamedTemporaryFile(
+        "wb", dir=target_dir, prefix=".denoise-", suffix=".tmp", delete=False
+    ) as handle:
+        handle.write(data)
+        tmp = Path(handle.name)
+    try:
+        tmp.replace(target)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
     return target

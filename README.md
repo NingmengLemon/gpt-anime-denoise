@@ -11,7 +11,8 @@ Removes the "GPT-flavoured" noise OpenAI's GPT image models leave in anime and T
 项目使用 [uv](https://docs.astral.sh/uv/) 管理环境（Python 3.12、依赖与 `uv.lock`）：
 
 ```bash
-uv sync                                # 或 uv run scripts/setup_env.py
+uv sync                                # 安装运行与开发依赖
+uv run scripts/setup_env.py            # 可选：检查平台/显卡后按锁文件同步运行环境（会询问确认）
 uv run gpt-anime-denoise image.png     # 命令行
 uv run gpt-anime-denoise-app           # 网页工具（Streamlit）
 ```

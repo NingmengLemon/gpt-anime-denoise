@@ -23,7 +23,7 @@ def default_device() -> str:
         except Exception:
             GPU_NOTE = (
                 f"已安装的 PyTorch 不支持这张显卡（{torch.cuda.get_device_name(0)}），先用 CPU 运行；"
-                "要使用显卡请按 README 的 CUDA 说明换成支持它的 PyTorch 版本。"
+                "要使用显卡请按 docs/user/install.md 的 CUDA 说明换成支持它的 PyTorch 版本。"
             )
             print(GPU_NOTE, file=sys.stderr, flush=True)
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
